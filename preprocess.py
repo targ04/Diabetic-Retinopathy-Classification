@@ -108,7 +108,7 @@ def preprocess_image(img_path: str) -> tuple:
     # --- (g) Resize to 50x50 --- [matches paper]
     # INTER_AREA is used for downscaling: it averages pixel regions rather
     # than interpolating, which reduces aliasing at small target sizes.
-    final = cv2.resize(cropped, (100, 100), interpolation=cv2.INTER_AREA)
+    final = cv2.resize(cropped, (50, 50), interpolation=cv2.INTER_AREA)
     stages["(g) Final Result"] = final.copy()
 
     return final, stages
