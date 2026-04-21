@@ -89,7 +89,7 @@ def extract_lbp_features(gray_img: np.ndarray) -> np.ndarray:
     """
     lbp = local_binary_pattern(gray_img, LBP_N_POINTS, LBP_RADIUS, LBP_METHOD)
     hist, _ = np.histogram(lbp.ravel(), bins=LBP_N_BINS,
-                           range=(0, LBP_N_BINS), density=True)
+                           range=(0, LBP_N_BINS+1), density=True)
     return hist.astype(np.float32)
 
 
