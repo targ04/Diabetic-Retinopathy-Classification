@@ -86,6 +86,7 @@ def preprocess_image(img_path: str) -> tuple:
         return None, None
 
     largest_contour = max(contours, key=cv2.contourArea)
+    largest_contour = cv2.convexHull(largest_contour)
 
     # Visualization overlay: draw contour in green on the CLAHE image
     contour_vis = cv2.cvtColor(clahe_img, cv2.COLOR_GRAY2BGR)
