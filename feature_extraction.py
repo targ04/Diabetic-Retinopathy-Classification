@@ -1,8 +1,8 @@
 """
 Combined LBP + GLCM Feature Extraction for Diabetic Retinopathy Classification
 ================================================================================
-Novelty: Fuses LBP (59 uniform bins) + GLCM (4 statistical parameters)
-         into a single 63-dimensional feature vector per image.
+Modified: Fuses LBP (10 rotation-invariant uniform bins) + GLCM (4 statistical parameters)
+         into a single 14-dimensional feature vector per image.
 
 Folder structure expected:
     Any flat folder of images (no subfolders needed):
@@ -59,8 +59,8 @@ from tqdm import tqdm
 # ──────────────────────────────────────────────────────────────
 LBP_RADIUS   = 1          # radius of circular neighbourhood
 LBP_N_POINTS = 8          # number of neighbours  (8 * radius)
-LBP_METHOD   = 'uniform'  # 59 uniform patterns for P=8
-LBP_N_BINS   = 59
+LBP_METHOD   = 'uniform'  # Rotation-invariant uniform patterns for P=8
+LBP_N_BINS   = 10         # FIX: Changed from 59 to 10
 
 # ──────────────────────────────────────────────────────────────
 # GLCM Configuration
@@ -85,11 +85,12 @@ IMG_EXTS = {'.png', '.jpg', '.jpeg', '.bmp', '.tiff', '.tif'}
 
 def extract_lbp_features(gray_img: np.ndarray) -> np.ndarray:
     """
-    Normalised LBP histogram with 59 uniform bins -> shape (59,)
+    Normalised LBP histogram with 10 uniform bins -> shape (10,)
     """
     lbp = local_binary_pattern(gray_img, LBP_N_POINTS, LBP_RADIUS, LBP_METHOD)
+    # FIX: range adjusted to (0, LBP_N_BINS) for 10 exact bins
     hist, _ = np.histogram(lbp.ravel(), bins=LBP_N_BINS,
-                           range=(0, LBP_N_BINS+1), density=True)
+                           range=(0, LBP_N_BINS), density=True)
     return hist.astype(np.float32)
 
 
@@ -112,11 +113,11 @@ def extract_glcm_features(gray_img: np.ndarray) -> np.ndarray:
 
 def extract_combined_features(gray_img: np.ndarray) -> np.ndarray:
     """
-    LBP (59-d) + GLCM (4-d) -> combined feature vector of shape (63,)
+    LBP (10-d) + GLCM (4-d) -> combined feature vector of shape (14,)
     """
     return np.concatenate([
-        extract_lbp_features(gray_img),    # indices 0-58
-        extract_glcm_features(gray_img)    # indices 59-62
+        extract_lbp_features(gray_img),    # indices 0-9
+        extract_glcm_features(gray_img)    # indices 10-13
     ])
 
 
@@ -173,11 +174,11 @@ def load_label_map(label_file: str,
 def extract_features_from_folder(image_dir: str,
                                   label_map: dict = None) -> pd.DataFrame:
     """
-    Walk a flat image folder, extract 63-d features for every image,
+    Walk a flat image folder, extract 14-d features for every image,
     and return a DataFrame.
 
     Columns:
-        lbp_0 ... lbp_58 | glcm_contrast | glcm_homogeneity |
+        lbp_0 ... lbp_9 | glcm_contrast | glcm_homogeneity |
         glcm_energy | glcm_correlation | label (if labels given) | filename
     """
     all_files = sorted([
@@ -206,10 +207,10 @@ def extract_features_from_folder(image_dir: str,
             skipped += 1
             continue
 
-        features = extract_combined_features(gray)   # (63,)
+        features = extract_combined_features(gray)   # (14,)
         stem     = os.path.splitext(fname)[0]        # filename without extension
 
-        row = list(features)   # 63 floats
+        row = list(features)   # 14 floats
 
         if label_map is not None:
             label = label_map.get(stem, None)
@@ -252,10 +253,10 @@ def demo_single_image(image_path: str):
         return
 
     features = extract_combined_features(gray)
-    print(f"\nFeature vector shape : {features.shape}")   # should be (63,)
-    print(f"\nLBP features [0:59]  (first 10 shown): {np.round(features[:10], 4)} ...")
-    print(f"\nGLCM features [59:63]:")
-    for prop, val in zip(GLCM_PROPS, features[59:]):
+    print(f"\nFeature vector shape : {features.shape}")   # should be (14,)
+    print(f"\nLBP features [0:9]   : {np.round(features[:10], 4)} ...")
+    print(f"\nGLCM features [10:13]:")
+    for prop, val in zip(GLCM_PROPS, features[10:]):
         print(f"  {prop:15s}: {val:.6f}")
 
 
@@ -265,7 +266,7 @@ def demo_single_image(image_path: str):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(
-        description='Combined LBP+GLCM (63-d) feature extraction — flat folder'
+        description='Combined LBP+GLCM (14-d) feature extraction — flat folder'
     )
 
     parser.add_argument('--image_dir',    type=str, default=None,
@@ -293,7 +294,7 @@ if __name__ == '__main__':
         print(f"  Image dir  : {args.image_dir}")
         print(f"  Label file : {args.label_file or '(none — unlabelled split)'}")
         print(f"  Output     : {args.output}")
-        print(f"  Vector dim : {LBP_N_BINS} (LBP) + 4 (GLCM) = 63")
+        print(f"  Vector dim : {LBP_N_BINS} (LBP) + 4 (GLCM) = 14")
         print("=" * 60)
 
         label_map = None
