@@ -1,0 +1,19 @@
+Scenario,Split,Classifier,Accuracy,Precision,Recall,F1-score
+Scenario 1 — GLCM only,Validation,SVM,0.5574,0.4353,0.4346,0.3973
+Scenario 1 — GLCM only,Validation,Random Forest,0.6995,0.5322,0.4433,0.4514
+Scenario 1 — GLCM only,Validation,Logistic Regression,0.5246,0.3715,0.3369,0.3425
+Scenario 1 — GLCM only,Test,SVM,0.5874,0.416,0.4535,0.3878
+Scenario 1 — GLCM only,Test,Random Forest,0.6749,0.4678,0.3882,0.3935
+Scenario 1 — GLCM only,Test,Logistic Regression,0.612,0.3812,0.4076,0.3753
+Scenario 2 — LBP only,Validation,SVM,0.5492,0.435,0.4641,0.407
+Scenario 2 — LBP only,Validation,Random Forest,0.6749,0.5854,0.4187,0.4296
+Scenario 2 — LBP only,Validation,Logistic Regression,0.5792,0.4295,0.4542,0.4249
+Scenario 2 — LBP only,Test,SVM,0.5902,0.4368,0.517,0.4119
+Scenario 2 — LBP only,Test,Random Forest,0.7077,0.5405,0.4069,0.4021
+Scenario 2 — LBP only,Test,Logistic Regression,0.6284,0.4131,0.469,0.4199
+Scenario 3 — Combined LBP+GLCM,Validation,SVM,0.571,0.4584,0.4746,0.4289
+Scenario 3 — Combined LBP+GLCM,Validation,Random Forest,0.694,0.5653,0.4124,0.4098
+Scenario 3 — Combined LBP+GLCM,Validation,Logistic Regression,0.612,0.4708,0.4995,0.4691
+Scenario 3 — Combined LBP+GLCM,Test,SVM,0.6284,0.4731,0.5401,0.4562
+Scenario 3 — Combined LBP+GLCM,Test,Random Forest,0.7295,0.5494,0.4258,0.4249
+Scenario 3 — Combined LBP+GLCM,Test,Logistic Regression,0.6339,0.4123,0.4529,0.4205

@@ -61,17 +61,20 @@ def get_classifiers():
             C=1.0,
             gamma='scale',
             decision_function_shape='ovr',
+            class_weight='balanced',
             random_state=42
         ),
         'Random Forest': RandomForestClassifier(
             n_estimators=100,
             random_state=42,
+            class_weight='balanced',
             n_jobs=-1
         ),
         'Logistic Regression': LogisticRegression(
             max_iter=1000,
             multi_class='ovr',
             random_state=42,
+            class_weight='balanced',
             n_jobs=-1
         ),
     }

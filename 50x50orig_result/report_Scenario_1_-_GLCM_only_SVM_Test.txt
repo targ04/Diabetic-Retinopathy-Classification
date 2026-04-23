@@ -1,0 +1,15 @@
+Scenario : Scenario 1 — GLCM only
+Classifier: SVM
+Evaluated on: Test
+
+              precision    recall  f1-score   support
+
+     Grade 0       0.98      0.82      0.89       199
+     Grade 1       0.24      0.53      0.33        30
+     Grade 2       0.59      0.26      0.37        87
+     Grade 3       0.14      0.53      0.23        17
+     Grade 4       0.13      0.12      0.12        33
+
+    accuracy                           0.59       366
+   macro avg       0.42      0.45      0.39       366
+weighted avg       0.71      0.59      0.62       366

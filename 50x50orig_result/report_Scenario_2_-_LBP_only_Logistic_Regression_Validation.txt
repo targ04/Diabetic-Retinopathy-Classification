@@ -1,0 +1,15 @@
+Scenario : Scenario 2 — LBP only
+Classifier: Logistic Regression
+Evaluated on: Validation
+
+              precision    recall  f1-score   support
+
+     Grade 0       0.93      0.81      0.87       172
+     Grade 1       0.36      0.50      0.42        40
+     Grade 2       0.51      0.38      0.43       104
+     Grade 3       0.15      0.41      0.22        22
+     Grade 4       0.19      0.18      0.18        28
+
+    accuracy                           0.58       366
+   macro avg       0.43      0.45      0.42       366
+weighted avg       0.65      0.58      0.60       366

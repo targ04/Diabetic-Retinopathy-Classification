@@ -1,0 +1,15 @@
+Scenario : Scenario 3 — Combined LBP+GLCM
+Classifier: Logistic Regression
+Evaluated on: Validation
+
+              precision    recall  f1-score   support
+
+     Grade 0       0.94      0.80      0.87       172
+     Grade 1       0.33      0.57      0.42        40
+     Grade 2       0.52      0.32      0.40       104
+     Grade 3       0.14      0.32      0.20        22
+     Grade 4       0.24      0.32      0.27        28
+
+    accuracy                           0.57       366
+   macro avg       0.44      0.47      0.43       366
+weighted avg       0.65      0.57      0.60       366

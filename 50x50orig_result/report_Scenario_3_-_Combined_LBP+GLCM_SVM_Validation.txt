@@ -1,0 +1,15 @@
+Scenario : Scenario 3 — Combined LBP+GLCM
+Classifier: SVM
+Evaluated on: Validation
+
+              precision    recall  f1-score   support
+
+     Grade 0       0.96      0.80      0.87       172
+     Grade 1       0.37      0.60      0.46        40
+     Grade 2       0.65      0.31      0.42       104
+     Grade 3       0.13      0.45      0.21        22
+     Grade 4       0.17      0.21      0.19        28
+
+    accuracy                           0.57       366
+   macro avg       0.46      0.47      0.43       366
+weighted avg       0.70      0.57      0.61       366
