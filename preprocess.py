@@ -58,7 +58,11 @@ def preprocess_image(img_path: str) -> tuple:
     # clipLimit=2.0 caps contrast amplification to suppress noise.
     clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
     clahe_img = clahe.apply(green)
+
+    # NOTE: uncomment this line to include the two extra steps
     stages["(d) CLAHE"] = clahe_img.copy()
+    # stages["(d) CLAHE"] = gray.copy()
+    
 
     # --- (e) Adaptive thresholding --- [matches paper]
     # Gaussian-weighted adaptive threshold computes a local threshold for
@@ -66,7 +70,7 @@ def preprocess_image(img_path: str) -> tuple:
     # remaining illumination variation after CLAHE. C=2 subtracts a small
     # constant to reduce noise-driven false edges.
     thresh = cv2.adaptiveThreshold(
-        clahe_img,
+        stages["(d) CLAHE"],
         maxValue=255,
         adaptiveMethod=cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
         thresholdType=cv2.THRESH_BINARY,
@@ -79,26 +83,61 @@ def preprocess_image(img_path: str) -> tuple:
     # The retinal disc boundary is the largest connected contour in the
     # thresholded image. We fill it to create a binary mask, zero out
     # everything outside it, then crop to its bounding rectangle.
-    contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    # For contour detection, use Otsu's global threshold instead of adaptive
+    # Otsu reliably finds the disc/background boundary regardless of internal texture
+
+    # --- (f) Find largest contour, mask and crop ---
+    
+    # 1. Create a "blur" version just for mask detection 
+    # This prevents the contour from getting 'stuck' on internal vessels or the disc
+    mask_blur = cv2.medianBlur(gray, 11)
+    
+    # 2. Use a simple low threshold instead of Otsu. 
+    # Anything above '20' is likely the retina, not the background.
+    _, mask_thresh = cv2.threshold(mask_blur, 20, 255, cv2.THRESH_BINARY)
+
+    # 3. Clean up the mask (fill holes and remove small noise)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))
+    mask_thresh = cv2.morphologyEx(mask_thresh, cv2.MORPH_CLOSE, kernel)
+    mask_thresh = cv2.morphologyEx(mask_thresh, cv2.MORPH_OPEN, kernel)
+
+    # 4. Find contours on the cleaned binary mask
+    contours, _ = cv2.findContours(mask_thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
     if not contours:
         print(f"  [WARN] No contours found in: {img_path}")
         return None, None
 
+    # Get the largest one (the eye circle)
     largest_contour = max(contours, key=cv2.contourArea)
     largest_contour = cv2.convexHull(largest_contour)
+    # _, otsu = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    # contours, _ = cv2.findContours(otsu, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+    # if not contours:
+    #     print(f"  [WARN] No contours found in: {img_path}")
+    #     return None, None
+
+    # largest_contour = max(contours, key=cv2.contourArea)
+    # largest_contour = cv2.convexHull(largest_contour)
 
     # Visualization overlay: draw contour in green on the CLAHE image
-    contour_vis = cv2.cvtColor(clahe_img, cv2.COLOR_GRAY2BGR)
+    contour_vis = cv2.cvtColor(stages["(d) CLAHE"], cv2.COLOR_GRAY2BGR)
     cv2.drawContours(contour_vis, [largest_contour], -1, (0, 255, 0), 2)
     stages["(f) After Contour"] = contour_vis
 
     # Apply mask and crop
-    mask = np.zeros_like(clahe_img)
+    mask = np.zeros_like(stages["(d) CLAHE"])
     cv2.drawContours(mask, [largest_contour], -1, 255, thickness=cv2.FILLED)
-    masked = cv2.bitwise_and(clahe_img, clahe_img, mask=mask)
+    masked = cv2.bitwise_and(stages["(d) CLAHE"], stages["(d) CLAHE"], mask=mask)
 
-    x, y, w, h = cv2.boundingRect(largest_contour)
+    
+
+
+    # Do this:
+    # Find the actual non-zero pixels in the mask (ignores black border)
+    non_zero = cv2.findNonZero(mask)
+    x, y, w, h = cv2.boundingRect(non_zero)
     if w < 10 or h < 10:
         print(f"  [WARN] Contour bounding box too small in: {img_path}")
         return None, None

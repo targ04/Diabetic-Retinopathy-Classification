@@ -1,0 +1,15 @@
+Scenario : Scenario 1 — GLCM only
+Classifier: Random Forest
+Evaluated on: Validation
+
+              precision    recall  f1-score   support
+
+     Grade 0       0.80      0.89      0.84       172
+     Grade 1       0.59      0.40      0.48        40
+     Grade 2       0.58      0.69      0.63       104
+     Grade 3       0.00      0.00      0.00        22
+     Grade 4       0.43      0.21      0.29        28
+
+    accuracy                           0.67       366
+   macro avg       0.48      0.44      0.45       366
+weighted avg       0.64      0.67      0.65       366

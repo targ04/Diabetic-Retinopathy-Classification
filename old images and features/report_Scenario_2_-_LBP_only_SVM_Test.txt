@@ -1,0 +1,15 @@
+Scenario : Scenario 2 — LBP only
+Classifier: SVM
+Evaluated on: Test
+
+              precision    recall  f1-score   support
+
+     Grade 0       0.87      0.91      0.89       199
+     Grade 1       0.00      0.00      0.00        30
+     Grade 2       0.47      0.84      0.60        87
+     Grade 3       0.00      0.00      0.00        17
+     Grade 4       0.00      0.00      0.00        33
+
+    accuracy                           0.69       366
+   macro avg       0.27      0.35      0.30       366
+weighted avg       0.59      0.69      0.63       366
