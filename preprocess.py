@@ -85,9 +85,6 @@ def preprocess_image(img_path: str) -> tuple:
     masked = cv2.bitwise_and(stages["(d) CLAHE"], stages["(d) CLAHE"], mask=mask)
 
     
-
-
-    # Do this:
     # Find the actual non-zero pixels in the mask (ignores black border)
     non_zero = cv2.findNonZero(mask)
     x, y, w, h = cv2.boundingRect(non_zero)
@@ -159,10 +156,9 @@ def preprocess_folder(
     return summary
 
 
-# ---------------------------------------------------------------------------
-# Visualization: shows all 7 pipeline stages
-# ---------------------------------------------------------------------------
+
 def visualize_pipeline(img_path: str, save_path: str = "pipeline_preview.png"):
+    """Show all the stages of the pipeline"""
     import matplotlib.pyplot as plt
 
     result, stages = preprocess_image(img_path)
@@ -193,7 +189,6 @@ def visualize_pipeline(img_path: str, save_path: str = "pipeline_preview.png"):
     plt.show()
 
 
-# ---------------------------------------------------------------------------
 if __name__ == "__main__":
     import sys
 
