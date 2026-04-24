@@ -1,21 +1,9 @@
 """
 Combined LBP + GLCM Feature Extraction for Diabetic Retinopathy Classification
-================================================================================
-Modified: Fuses LBP (10 rotation-invariant uniform bins) + GLCM (4 statistical parameters)
-         into a single 14-dimensional feature vector per image.
+generates csv file of 14 features (10 lbp + 4 glcm) for each image in a folder
 
 Folder structure expected:
     Any flat folder of images (no subfolders needed):
-        train/
-            1ae8c165fd53.png
-            1b8ad0afe9fb.png
-            ...
-        test/
-            xxxx.png
-            ...
-        val/
-            xxxx.png
-            ...
 
     A CSV/Excel label file with at least two columns:
         - image filename (or full path — configurable via --filename_col)
@@ -35,14 +23,6 @@ Usage:
         --filename_col image_name \
         --label_col    diagnosis \
         --output       train_features.csv
-
-    # Extract features for test/val split (no labels needed)
-    python feature_extraction.py \
-        --image_dir  ./test \
-        --output     test_features.csv
-
-    # Quick sanity check on a single image
-    python feature_extraction.py --demo path/to/image.png
 """
 
 import os
@@ -54,35 +34,27 @@ from skimage.feature import local_binary_pattern, graycomatrix, graycoprops
 from tqdm import tqdm
 
 
-# ──────────────────────────────────────────────────────────────
-# LBP Configuration
-# ──────────────────────────────────────────────────────────────
+# LBP config
 LBP_RADIUS   = 1          # radius of circular neighbourhood
 LBP_N_POINTS = 8          # number of neighbours  (8 * radius)
 LBP_METHOD   = 'uniform'  # Rotation-invariant uniform patterns for P=8
-LBP_N_BINS   = 10         # FIX: Changed from 59 to 10
+LBP_N_BINS   = 10         # should be 10 for rotation invariant uniform
 
-# ──────────────────────────────────────────────────────────────
-# GLCM Configuration
-# ──────────────────────────────────────────────────────────────
+# glcm config
 GLCM_DISTANCES = [1]
 GLCM_ANGLES    = [0, np.pi/4, np.pi/2, 3*np.pi/4]   # 4 directions, averaged for rotation invariance
 GLCM_LEVELS    = 256
 GLCM_PROPS     = ['contrast', 'homogeneity', 'energy', 'correlation']
 
-# ──────────────────────────────────────────────────────────────
-# Image size (must match your preprocessed images)
-# ──────────────────────────────────────────────────────────────
+
+# Image size (must match preprocessed images)
 IMAGE_SIZE = (50, 50)
 
 # Supported image extensions
 IMG_EXTS = {'.png', '.jpg', '.jpeg', '.bmp', '.tiff', '.tif'}
 
 
-# ══════════════════════════════════════════════════════════════
-# Core feature extraction functions
-# ══════════════════════════════════════════════════════════════
-
+# feature extraction functions
 def extract_lbp_features(gray_img: np.ndarray) -> np.ndarray:
     """
     Normalised LBP histogram with 10 uniform bins -> shape (10,)
@@ -136,10 +108,7 @@ def load_image(image_path: str):
         return None
 
 
-# ══════════════════════════════════════════════════════════════
-# Label loading helper
-# ══════════════════════════════════════════════════════════════
-
+# label loading helper
 def load_label_map(label_file: str,
                    filename_col: str,
                    label_col: str) -> dict:
@@ -167,10 +136,7 @@ def load_label_map(label_file: str,
     return label_map
 
 
-# ══════════════════════════════════════════════════════════════
-# Main extraction pipeline
-# ══════════════════════════════════════════════════════════════
-
+# main feature extraction function
 def extract_features_from_folder(image_dir: str,
                                   label_map: dict = None) -> pd.DataFrame:
     """
@@ -229,7 +195,7 @@ def extract_features_from_folder(image_dir: str,
 
     df = pd.DataFrame(records, columns=cols)
 
-    # ── Summary ────────────────────────────────────────────────
+    # summary
     print(f"\n  Done! Extracted features for {len(df)} images")
     if skipped:
         print(f"  WARNING - Skipped (load error): {skipped} images")
@@ -242,10 +208,7 @@ def extract_features_from_folder(image_dir: str,
     return df
 
 
-# ══════════════════════════════════════════════════════════════
-# Single-image demo / sanity check
-# ══════════════════════════════════════════════════════════════
-
+# single image demo function
 def demo_single_image(image_path: str):
     gray = load_image(image_path)
     if gray is None:
@@ -260,10 +223,7 @@ def demo_single_image(image_path: str):
         print(f"  {prop:15s}: {val:.6f}")
 
 
-# ══════════════════════════════════════════════════════════════
 # CLI
-# ══════════════════════════════════════════════════════════════
-
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(
         description='Combined LBP+GLCM (14-d) feature extraction — flat folder'
