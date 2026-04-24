@@ -5,25 +5,14 @@ from pathlib import Path
 
 def preprocess_image(img_path: str) -> tuple:
     """
-    Preprocessing pipeline with novel modifications over the original paper.
-
-    Original paper steps (a, b, e, f, g):
-        (a) Original image
-        (b) Standard grayscale                  [matches paper]
-        (e) Adaptive thresholding               [matches paper]
-        (f) After contour (crop to retinal disc)[matches paper]
-        (g) Final result resized to 50x50       [matches paper]
-
-    Novel additions (c, d):
-        (c) Green channel extraction            [novel: isolates best retinal contrast band]
-        (d) CLAHE                               [novel: normalizes local contrast before thresholding]
+    Preprocessing pipeline with two extra steps over the original paper
 
     Returns:
         - final preprocessed image (50x50 uint8), or None on failure
         - dict of intermediate stages keyed by step label
     """
 
-    # --- (a) Load original ---
+    # (a) load the image
     img = cv2.imread(img_path)
     if img is None:
         print(f"  [WARN] Could not read: {img_path}")
@@ -31,31 +20,15 @@ def preprocess_image(img_path: str) -> tuple:
 
     stages = {"(a) Original": img.copy()}
 
-    # --- (b) Standard grayscale --- [matches paper]
-    # Using OpenCV's weighted conversion (0.299R + 0.587G + 0.114B),
-    # identical to what the original paper applies. Kept unchanged so
-    # the baseline scenarios remain directly comparable.
+    # (b) Standard grayscale 
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     stages["(b) Grayscale"] = gray.copy()
 
-    # --- (c) Green channel extraction --- [novel addition #1]
-    # The green channel of a retinal fundus image carries the highest
-    # contrast for diagnostically relevant structures: blood vessels,
-    # haemorrhages, hard exudates, and the optic disc margin. Isolating
-    # it discards the red and blue channels which contribute noise and
-    # low-contrast background in typical fundus photography.
-    # This replaces the grayscale image for all subsequent steps.
+    # (c) Green channel extraction
     green = img[:, :, 1].copy()
     stages["(c) Green Channel"] = green.copy()
 
-    # --- (d) CLAHE --- [novel addition #2]
-    # Contrast Limited Adaptive Histogram Equalization normalizes local
-    # contrast across the image in small tiles (8x8 pixels here), which
-    # corrects the uneven illumination common in fundus images (bright
-    # centre, darker periphery). Applied to the green channel before
-    # thresholding so the adaptive threshold operates on a more uniformly
-    # lit image, producing cleaner and more consistent contours.
-    # clipLimit=2.0 caps contrast amplification to suppress noise.
+    # (d) CLAHE
     clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
     clahe_img = clahe.apply(green)
 
@@ -64,13 +37,9 @@ def preprocess_image(img_path: str) -> tuple:
     # stages["(d) CLAHE"] = gray.copy()
     
 
-    # --- (e) Adaptive thresholding --- [matches paper]
-    # Gaussian-weighted adaptive threshold computes a local threshold for
-    # each pixel based on its neighbourhood (blockSize=11), handling the
-    # remaining illumination variation after CLAHE. C=2 subtracts a small
-    # constant to reduce noise-driven false edges.
+    # (e) Adaptive thresholding 
     thresh = cv2.adaptiveThreshold(
-        stages["(d) CLAHE"],
+        stages["(b) Grayscale"],
         maxValue=255,
         adaptiveMethod=cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
         thresholdType=cv2.THRESH_BINARY,
@@ -79,29 +48,21 @@ def preprocess_image(img_path: str) -> tuple:
     )
     stages["(e) Adaptive Threshold"] = thresh.copy()
 
-    # --- (f) Find largest contour, mask and crop --- [matches paper]
-    # The retinal disc boundary is the largest connected contour in the
-    # thresholded image. We fill it to create a binary mask, zero out
-    # everything outside it, then crop to its bounding rectangle.
-    # For contour detection, use Otsu's global threshold instead of adaptive
-    # Otsu reliably finds the disc/background boundary regardless of internal texture
-
-    # --- (f) Find largest contour, mask and crop ---
+    # (f) Find largest contour
     
-    # 1. Create a "blur" version just for mask detection 
+    # Create a "blur" version just for mask detection 
     # This prevents the contour from getting 'stuck' on internal vessels or the disc
     mask_blur = cv2.medianBlur(gray, 11)
     
-    # 2. Use a simple low threshold instead of Otsu. 
-    # Anything above '20' is likely the retina, not the background.
+    # Thresholding, anything above '20' is likely the retina, not the background.
     _, mask_thresh = cv2.threshold(mask_blur, 20, 255, cv2.THRESH_BINARY)
 
-    # 3. Clean up the mask (fill holes and remove small noise)
+    # Clean up the mask (fill holes and remove small noise)
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))
     mask_thresh = cv2.morphologyEx(mask_thresh, cv2.MORPH_CLOSE, kernel)
     mask_thresh = cv2.morphologyEx(mask_thresh, cv2.MORPH_OPEN, kernel)
 
-    # 4. Find contours on the cleaned binary mask
+    # Find contours on the cleaned binary mask
     contours, _ = cv2.findContours(mask_thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
     if not contours:
@@ -111,15 +72,7 @@ def preprocess_image(img_path: str) -> tuple:
     # Get the largest one (the eye circle)
     largest_contour = max(contours, key=cv2.contourArea)
     largest_contour = cv2.convexHull(largest_contour)
-    # _, otsu = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-    # contours, _ = cv2.findContours(otsu, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
-    # if not contours:
-    #     print(f"  [WARN] No contours found in: {img_path}")
-    #     return None, None
-
-    # largest_contour = max(contours, key=cv2.contourArea)
-    # largest_contour = cv2.convexHull(largest_contour)
 
     # Visualization overlay: draw contour in green on the CLAHE image
     contour_vis = cv2.cvtColor(stages["(d) CLAHE"], cv2.COLOR_GRAY2BGR)
@@ -144,7 +97,7 @@ def preprocess_image(img_path: str) -> tuple:
 
     cropped = masked[y:y+h, x:x+w]
 
-    # --- (g) Resize to 50x50 --- [matches paper]
+    # Resize to 50x50 or 100x100
     # INTER_AREA is used for downscaling: it averages pixel regions rather
     # than interpolating, which reduces aliasing at small target sizes.
     final = cv2.resize(cropped, (100, 100), interpolation=cv2.INTER_AREA)

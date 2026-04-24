@@ -4,12 +4,12 @@ Evaluated on: Test
 
               precision    recall  f1-score   support
 
-     Grade 0       0.98      0.82      0.89       199
-     Grade 1       0.27      0.60      0.38        30
-     Grade 2       0.62      0.33      0.43        87
-     Grade 3       0.20      0.71      0.32        17
-     Grade 4       0.30      0.24      0.27        33
+     Grade 0       0.96      0.84      0.90       199
+     Grade 1       0.28      0.47      0.35        30
+     Grade 2       0.61      0.31      0.41        87
+     Grade 3       0.17      0.53      0.26        17
+     Grade 4       0.25      0.33      0.29        33
 
     accuracy                           0.63       366
-   macro avg       0.47      0.54      0.46       366
-weighted avg       0.74      0.63      0.66       366
+   macro avg       0.45      0.50      0.44       366
+weighted avg       0.72      0.63      0.65       366

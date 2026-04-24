@@ -73,7 +73,7 @@ GLCM_PROPS     = ['contrast', 'homogeneity', 'energy', 'correlation']
 # ──────────────────────────────────────────────────────────────
 # Image size (must match your preprocessed images)
 # ──────────────────────────────────────────────────────────────
-IMAGE_SIZE = (100, 100)
+IMAGE_SIZE = (50, 50)
 
 # Supported image extensions
 IMG_EXTS = {'.png', '.jpg', '.jpeg', '.bmp', '.tiff', '.tif'}
