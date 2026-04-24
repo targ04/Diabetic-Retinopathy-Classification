@@ -1,16 +1,5 @@
 """
-Diabetic Retinopathy Classification
-=====================================
-Trains and evaluates three classifiers (SVM, Random Forest, Logistic Regression)
-on the combined LBP+GLCM feature vectors produced by feature_extraction.py.
-
-Mirrors the experimental setup of the original paper:
-    - Same three classifiers
-    - Same metrics: Accuracy, Precision, Recall, F1-score
-    - Three scenarios:
-        Scenario 1 : GLCM features only     (4-d)
-        Scenario 2 : LBP features only      (10-d)
-        Scenario 3 : Combined LBP + GLCM    (14-d)  <-- novel contribution
+Main classification file using SVM, RF, Logistic Regression
 
 Usage:
     python classify.py \
@@ -36,9 +25,7 @@ from sklearn.preprocessing import StandardScaler
 warnings.filterwarnings('ignore')
 
 
-# ──────────────────────────────────────────────────────────────
-# Column definitions (must match your CSV headers exactly)
-# ──────────────────────────────────────────────────────────────
+# column definitions, must match csv file exactly
 LBP_COLS  = [f'lbp_{i}' for i in range(10)]
 GLCM_COLS = ['glcm_contrast', 'glcm_homogeneity', 'glcm_energy', 'glcm_correlation']
 LABEL_COL = 'label'
@@ -50,10 +37,7 @@ SCENARIOS = {
 }
 
 
-# ──────────────────────────────────────────────────────────────
-# Classifiers  (hyperparameters kept close to sklearn defaults
-# to remain comparable with the paper's setup)
-# ──────────────────────────────────────────────────────────────
+# Classifiers  (hyperparameters kept close to sklearn defaults)
 def get_classifiers():
     return {
         'SVM': SVC(
@@ -61,7 +45,7 @@ def get_classifiers():
             C=1.0,
             gamma='scale',
             decision_function_shape='ovr',
-            class_weight='balanced',
+            class_weight='balanced', # this is necessary for imbalanced data
             random_state=42
         ),
         'Random Forest': RandomForestClassifier(
@@ -80,9 +64,7 @@ def get_classifiers():
     }
 
 
-# ──────────────────────────────────────────────────────────────
-# Data loading
-# ──────────────────────────────────────────────────────────────
+# data loading
 def load_split(csv_path: str, feature_cols: list) -> tuple:
     """
     Load a feature CSV and return (X, y) numpy arrays.
@@ -100,9 +82,7 @@ def load_split(csv_path: str, feature_cols: list) -> tuple:
     return X, y
 
 
-# ──────────────────────────────────────────────────────────────
-# Metrics
-# ──────────────────────────────────────────────────────────────
+# metric computation
 def compute_metrics(y_true, y_pred) -> dict:
     return {
         'Accuracy'  : round(accuracy_score(y_true, y_pred), 4),
@@ -118,9 +98,7 @@ def compute_metrics(y_true, y_pred) -> dict:
     }
 
 
-# ──────────────────────────────────────────────────────────────
 # Pretty-print results table
-# ──────────────────────────────────────────────────────────────
 def print_results_table(scenario_name: str, results: dict, split_name: str):
     print(f"\n  {'─' * 62}")
     print(f"  {scenario_name}")
@@ -139,9 +117,8 @@ def print_results_table(scenario_name: str, results: dict, split_name: str):
     print(f"  {'─' * 62}")
 
 
-# ──────────────────────────────────────────────────────────────
+
 # Run one scenario
-# ──────────────────────────────────────────────────────────────
 def run_scenario(scenario_name: str,
                  feature_cols: list,
                  train_csv: str,
@@ -188,9 +165,8 @@ def run_scenario(scenario_name: str,
     return results
 
 
-# ──────────────────────────────────────────────────────────────
+
 # Aggregate all results into a summary DataFrame
-# ──────────────────────────────────────────────────────────────
 def build_summary_df(all_results: dict) -> pd.DataFrame:
     """
     all_results: { (scenario, eval_split) : { clf : metrics } }
@@ -208,9 +184,7 @@ def build_summary_df(all_results: dict) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-# ──────────────────────────────────────────────────────────────
 # Main
-# ──────────────────────────────────────────────────────────────
 def main(train_csv: str, test_csv: str, val_csv: str = None):
 
     # Determine which splits to evaluate on
@@ -257,9 +231,7 @@ def main(train_csv: str, test_csv: str, val_csv: str = None):
     print(f"{'=' * 66}\n")
 
 
-# ──────────────────────────────────────────────────────────────
 # CLI
-# ──────────────────────────────────────────────────────────────
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(
         description='DR Classification: SVM / Random Forest / Logistic Regression'
